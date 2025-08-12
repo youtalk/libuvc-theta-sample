@@ -89,7 +89,9 @@ gst_src_init(int *argc, char ***argv, char *pipeline)
 	GstBus *bus;
 	char pipeline_str[MAX_PIPELINE_LEN];
 
-	snprintf(pipeline_str, MAX_PIPELINE_LEN, "appsrc name=ap ! queue ! h264parse ! queue ! %s ", pipeline);
+	snprintf(pipeline_str, MAX_PIPELINE_LEN, "appsrc name=ap ! queue "
+                 "! h264parse config-interval=-1 disable-passthrough=true "
+                 "! queue ! %s", pipeline);
 
 	gst_init(argc, argv);
 	src.timer = g_timer_new();
@@ -185,11 +187,20 @@ main(int argc, char **argv)
 		cmd_name++;
 
 	if (strcmp(cmd_name, "gst_loopback") == 0)
-		pipe_proc = "decodebin ! autovideoconvert ! "
-			"video/x-raw,format=I420 ! identity drop-allocation=true !"
-			"v4l2sink device=/dev/video1 sync=false";
+		pipe_proc =
+                  " video/x-h264,stream-format=byte-stream,alignment=au "
+                  "! nvv4l2decoder "
+                  "! nvvidconv "
+                  "! video/x-raw,format=I420 "
+                  "! videoconvert "
+                  "! autovideosink sync=false";
 	else
-		pipe_proc = " decodebin ! autovideosink sync=false";
+		pipe_proc =
+                  " nvv4l2decoder "
+                  "! nvvidconv "
+                  "! video/x-raw,format=I420 "
+                  "! videoconvert "
+                  "! autovideosink sync=false";
 
 	if (!gst_src_init(&argc, &argv, pipe_proc))
 		return -1;
